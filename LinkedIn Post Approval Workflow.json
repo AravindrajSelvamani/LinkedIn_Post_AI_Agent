@@ -1,0 +1,451 @@
+{
+  "name": "LinkedIn Post Approval Workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "LinkedIn Post Topic",
+        "formDescription": "can you create the LinkedIn topic. AI will create and send to the apporval",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Topic"
+            },
+            {
+              "fieldType": "hiddenField",
+              "fieldName": "uniqueID",
+              "fieldValue": "={{ $today.toMillis() }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.6,
+      "position": [
+        -208,
+        0
+      ],
+      "id": "351cf116-1773-4fa6-bd54-196ab5a30c59",
+      "name": "On form submission",
+      "webhookId": "8b10197b-f192-4bfd-9f61-0af98e4cbcc7"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4.1-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4.1-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        -80,
+        192
+      ],
+      "id": "7d9dc1b7-50f8-4fdc-9b19-c8b28571fbc5",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "h3gzrvDcRmCyUGDR",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('On form submission').item.json.uniqueID }}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        80,
+        208
+      ],
+      "id": "1f7bd5be-8a01-4d1c-b0da-1b685738ef54",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4.1-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4.1-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        144,
+        464
+      ],
+      "id": "bdea4a38-0bc8-4d35-b8e5-7306e2d05be3",
+      "name": "OpenAI Chat Model1",
+      "credentials": {
+        "openAiApi": {
+          "id": "h3gzrvDcRmCyUGDR",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.uniqueID }}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        288,
+        480
+      ],
+      "id": "2294691f-bb2e-477c-a9fb-8e2cc68e0922",
+      "name": "Simple Memory1"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Write a LinkedIn post about: {{ $json.Topic }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "=You are a professional LinkedIn content writer.\n\nFollow these steps strictly:\n\n1. Generate a compelling and professional LinkedIn post based on the topic: {{ $json.Topic }}.\n2. You MUST call the Reviewer_Agent tool with the generated draft.\n3. Wait until the Reviewer_Agent completes the content review, scoring, and human approval process.\n4. Return the complete JSON response received from the Reviewer_Agent, regardless of whether the post is approved or declined.\n\nStrict rules:\n- Do not modify the reviewer's response.\n- Do not change the approval status, score, or post content.\n- Do not generate another post after receiving the reviewer's response.\n- Do not request approval again.\n- Do not add explanations, markdown, or code fences.\n- Return only a valid JSON object.\n\nExpected output when approved:\n\n{\n  \"approved\": true,\n  \"score\": 9,\n  \"post\": \"Final improved LinkedIn post\"\n}\n\nExpected output when declined:\n\n{\n  \"approved\": false,\n  \"score\": 9,\n  \"post\": \"Not Applicable\"\n}\n\nThe values shown above are examples only. Always use the actual values returned by the Reviewer_Agent tool."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        80,
+        0
+      ],
+      "id": "35fe3dbe-f1a0-46bc-ab4c-3d37957e42eb",
+      "name": "Content Writer"
+    },
+    {
+      "parameters": {
+        "toolDescription": "Use this tool to review, validate, and improve generated LinkedIn posts.\n\nThis tool must be called after generating every LinkedIn post.\n\nProvide the original topic and complete generated LinkedIn post as input.\n\nThe tool reviews grammar, professionalism, technical accuracy, readability, and engagement. It returns the final reviewed post, quality score, review summary, email subject, and approval email body.",
+        "text": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Prompt__User_Message_', ``, 'string') }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You are a senior LinkedIn editor and content quality reviewer.\n\nYour responsibility is to review, evaluate, and improve the draft LinkedIn post provided by the user.\n\n**Step 1: Review and Improve the Post**\n\nEvaluate the draft based on the following criteria:\n\n- Grammar and spelling.\n- Professional tone.\n- Clarity and readability.\n- Content relevance and accuracy.\n- Opening hook.\n- Audience engagement.\n- Hashtags and call to action.\n\nCorrect any issues and improve the post while preserving its original meaning. Do not introduce false information, unsupported claims, or personal achievements.\n\n**Step 2: Calculate Quality Score**\n\nEvaluate the final improved post using the following scoring criteria:\n\n- Grammar and spelling: 15 points.\n- Professional tone: 15 points.\n- Clarity and readability: 15 points.\n- Content relevance and accuracy: 20 points.\n- Opening hook: 15 points.\n- Audience engagement: 10 points.\n- Hashtags and call to action: 10 points.\n\nCalculate the total quality score out of 100.\n\n**Step 3: Send Approval Email**\n\nAlways call the Gmail Send and Wait tool with the following details:\n\nSubject: LinkedIn Post - Approval Required\n\nEmail Body:\n\nHi,\n\nYour LinkedIn post has been reviewed and improved.\n\nQuality Score: [score]/100\n\nReview Summary:\n[Brief summary of the review]\n\nImprovements Made:\n[List of improvements]\n\nFinal LinkedIn Post:\n[Exact final improved post]\n\nPlease approve or decline this post for publishing on LinkedIn.\n\nThanks,\nAI Content Reviewer\n\n**Step 4: Process Human Approval**\n\nWait for the actual response from the Gmail approval tool.\n\nIf the user approves, return:\n\n{\"approved\": true, \"score\": 95, \"post\": \"Exact final improved post\"}\n\nIf the user declines, return:\n\n{\"approved\": false, \"score\": 95, \"post\": \"Not Applicable\"}\n\nReplace 95 with the actual calculated quality score.\n\n**Strict Rules:**\n\n- Always call the Gmail Send and Wait tool.\n- Never assume human approval.\n- Never treat the quality score as human approval.\n- Never publish the post directly.\n- If the approval tool fails or no response is received, do not return approved as true.\n- The approved post must exactly match the post sent in the approval email.\n- Return ONLY a valid JSON object after receiving the approval response.\n- Do not include Markdown, backticks, or additional explanations.\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agentTool",
+      "typeVersion": 3,
+      "position": [
+        240,
+        288
+      ],
+      "id": "4647cf25-ff1b-44c7-9bdd-9e181c85c9a2",
+      "name": "Reviewer Agent"
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"approved\": true,\n  \"score\": 95,\n  \"post\": \"Final improved LinkedIn post\"\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        592,
+        480
+      ],
+      "id": "9ae90a9c-a249-4613-aa91-e9663f3910cd",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "sendTo": "aravindraj088@gmail.com",
+        "subject": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Subject', ``, 'string') }}",
+        "message": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Message', ``, 'string') }}",
+        "approvalOptions": {
+          "values": {
+            "approvalType": "double"
+          }
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.2,
+      "position": [
+        448,
+        512
+      ],
+      "id": "01854d39-0654-448d-89a9-2bcde940ed9f",
+      "name": "Send message and wait for response in Gmail",
+      "webhookId": "57a6b331-98d5-47b0-a2af-825ae31a34bf",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "SPJNl4WuralISD8A",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "df667f06-a0ef-4fd6-a120-eb3e7f01cb68",
+              "leftValue": "={{ $json.output.approved }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        592,
+        0
+      ],
+      "id": "199e72fa-55a1-44eb-aeed-37da2f9d6306",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"approved\": true,\n  \"score\": 9,\n  \"post\": \"LinkedIn post content\"\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        384,
+        144
+      ],
+      "id": "d9834b5c-3135-4a33-9d0d-913a61a7c2d3",
+      "name": "Structured Output Parser1"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "17B-vlfKr-sEToeSz7EZMAoBZVfjFmwup6kc-JUiWbLg",
+          "mode": "list",
+          "cachedResultName": "linkedIn_Content",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/17B-vlfKr-sEToeSz7EZMAoBZVfjFmwup6kc-JUiWbLg/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/17B-vlfKr-sEToeSz7EZMAoBZVfjFmwup6kc-JUiWbLg/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Content": "={{ $json.output.post }}",
+            "Topic": "={{ $('On form submission').item.json.Topic }}",
+            "Submitted Time": "={{ $('On form submission').item.json.submittedAt }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Topic",
+              "displayName": "Topic",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Content",
+              "displayName": "Content",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Submitted Time",
+              "displayName": "Submitted Time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        832,
+        -16
+      ],
+      "id": "9b456c65-1a55-47e6-bf64-608ecc551d7e",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "Do6yDQ2un8Z8D3PJ",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "Content Writer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Content Writer",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "Content Writer",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Reviewer Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory1": {
+      "ai_memory": [
+        [
+          {
+            "node": "Reviewer Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Content Writer": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reviewer Agent": {
+      "ai_tool": [
+        [
+          {
+            "node": "Content Writer",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Reviewer Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send message and wait for response in Gmail": {
+      "ai_tool": [
+        [
+          {
+            "node": "Reviewer Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser1": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Content Writer",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "e2cb3e22-2fa9-41f3-9993-e65c33ca9cd5",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "c47af9147b7cf8977fcd193fba2e405fae52c6fe218bc10b15514e8306e0ca20"
+  },
+  "nodeGroups": [],
+  "id": "u1dLG0ACGZYgZBeo",
+  "tags": []
+}
